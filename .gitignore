@@ -1,0 +1,33 @@
+# dependencies
+node_modules/
+
+# next.js
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+
+# env files (keep .env.example)
+.env
+.env.local
+.env.*.local
+
+# uploads (image search)
+storage/
+
+# logs
+npm-debug.log*
+*.log
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# personal run/launcher scripts — never commit
+run*.bat
+run*.ps1
+start*.bat
+*.local.sh
+/_setup/
