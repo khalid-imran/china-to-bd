@@ -1,0 +1,13 @@
+# Only used when the WHOLE project is uploaded into public_html (Hostinger shared hosting without SSH).
+# Sends every request to the public/ folder and blocks direct access to everything else.
+# (Better: point the domain at the public/ folder — see DEPLOY-HOSTINGER.md.)
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^(\.env|\.git|composer\.(json|lock)|artisan|package(-lock)?\.json|vite\.config\.js)$ - [F,L]
+    RewriteRule ^(app|bootstrap|config|database|resources|routes|storage|vendor|node_modules|deploy)(/|$) - [F,L]
+    RewriteCond %{REQUEST_URI} !^/public/
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
+<FilesMatch "^\.">
+    Require all denied
+</FilesMatch>

@@ -1,27 +1,21 @@
-# Project notes for AI coding agents
+# Project notes for AI assistants
 
-1688 → Bangladesh import store. Next.js 15 App Router + React 19 + TypeScript, Tailwind 4, Drizzle ORM on MySQL 8 / MariaDB. See README.md for features and setup and DEPLOY.md for the VPS.
+Laravel 12 + Inertia 2 + Vue 3 + Tailwind 4 port of the Next.js store in `../china-to-bd`.
+Target: Hostinger **shared** hosting — PHP + MySQL only, no Node on the server, no queue worker, no Redis.
 
-## Skills in this repo
-- `.claude/skills/vercel-react-best-practices`: apply when writing or reviewing React/Next.js code.
-- `.claude/skills/mysql`: apply when changing the schema, queries or indexes.
+## Rules
+- Build assets locally (`npm run build`) and commit `public/build`; the server never runs npm.
+- Never call the 1688 API in a loop or on every request. All reads go through `ProductService`
+  (MySQL first). Anything that may call the API in a page must be an Inertia deferred/optional prop
+  or run after the response (`Illuminate\Support\defer`).
+- Prices: `app/Support/Pricing.php` and `resources/js/lib/pricing.js` must stay identical. The
+  server re-prices the cart at checkout; never trust browser prices.
+- Admin overrides (custom_title, fixed_price_bdt, markup_percent, weight_override_kg, is_hidden,
+  is_featured) are never written by API refreshes. Price changes are held for admin review.
+- Schema = the Next.js schema (same table/column names) so `products:import-from` works.
+- Dates are stored in UTC (MySQL session +00:00); shown in Asia/Dhaka by `format.js`.
+- Settings/categories are file-cached: call `Setting::forgetCache()` / `Category::forgetCache()` after writes.
+- Commits: author Ridwanul Hafiz <ridwanul.hafiz@gmail.com>, no AI attribution lines.
 
-## Rules for this codebase
-- **Server Components by default.** Add `"use client"` only to interactive leaves (cart, variant picker, forms). Pass only the fields the client needs.
-- **Never trust browser prices.** All money maths lives in `src/lib/pricing.ts`. Checkout re-prices on the server (`src/lib/checkout.ts`).
-- **Money:** BDT is stored as an integer (whole taka). CNY is `decimal(10,2)` read with `mode: "number"`.
-- **Products come only through `src/lib/products/service.ts`** (MySQL cache first, provider second). Pages use the cached wrappers in `src/lib/queries.ts`. Don't call a provider directly from a page.
-- **The provider format stays in the provider.** Map API responses to the types in `src/lib/products/types.ts`.
-- **DB portability:** no Drizzle relational `db.query.*` reads (they use LATERAL joins, which MariaDB lacks). Use `src/lib/orders.ts`-style parallel selects.
-- **Timestamps are UTC.** The pool sets `time_zone = '+00:00'` on every connection. Display in Asia/Dhaka via `formatDate`.
-- **Statuses are VARCHAR plus a TS union** (`ORDER_STATUSES` in `src/db/schema.ts`), not MySQL ENUM. Adding a status means editing the array and `src/lib/order-status.ts`.
-- **Schema changes:** edit `src/db/schema.ts`, run `npm run db:generate`, commit the new file in `drizzle/`, then run `npm run db:migrate`.
-- **Network calls (API) never happen inside a DB transaction.**
-- **Server actions:** validate with zod. Admin actions start with `await requireAdmin()`. After mutations call `revalidatePath` / `revalidateTag` (`TAGS` in `src/lib/queries.ts`).
-- **Lists:** keyset pagination (`id < cursor`), never OFFSET, on growing tables.
-- Before finishing: `npm run typecheck` and `npm run build`.
-
-## Git
-- Commit author: Ridwanul Hafiz <ridwanul.hafiz@gmail.com>
-- No AI-assistant attribution or co-author lines in commit messages.
-- Keep personal run/launcher scripts out of git (see .gitignore).
+## Commands
+- `php artisan api:test handbag` · `products:sync --home` · `products:prefetch 4` · `products:import-from china_to_bd` · `demo:orders`
